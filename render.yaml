@@ -34,3 +34,26 @@ services:
         value: gemini-2.5-flash
       - key: SEED_DEMO_DATA
         value: "true"
+
+  # Assignment 3: the verifier worker (a separate service, free tier). It keeps nothing that must survive a restart,
+  # so it needs no database. Deploy from the repo root; it only imports team/shared and team/verifier.
+  - type: web
+    name: relay-verifier
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r team/requirements.txt
+    startCommand: uvicorn team.verifier.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: VERIFIER_TOKEN      # the same value goes in the orchestrator's VERIFIER_TOKEN
+        sync: false
+      - key: VERIFIER_API_KEY    # key for any OpenAI-compatible endpoint; set a hard spend cap on it first
+        sync: false
+      - key: VERIFIER_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: VERIFIER_MODEL
+        value: openai/gpt-oss-20b:free

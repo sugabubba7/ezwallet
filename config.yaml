@@ -127,3 +127,19 @@ state:
   api_url_env: TRACKER_API_URL
   login_env: TRACKER_LOGIN
   password_env: TRACKER_PASSWORD
+
+# Assignment 3: the team of three services (orchestrator, researcher, verifier). The orchestrator reads this block.
+# `budget` is the TOTAL for one run; it is split between the workers and each worker enforces its share.
+team:
+  budget: { max_steps: 30, max_fetches: 24, max_tokens: 400000 } # steps = model calls, fetches = HTTP requests to web pages
+  researcher_share: { max_steps: 0.6, max_fetches: 0.4, max_tokens: 0.7 } # the verifier gets the rest of each
+  researcher: { url_env: RESEARCHER_URL, token_env: RESEARCHER_TOKEN, time_budget_ms: 420000 }
+  verifier: { url_env: VERIFIER_URL, token_env: VERIFIER_TOKEN, time_budget_ms: 120000 }
+  network:
+    margin_ms: 30000 # the orchestrator waits time_budget_ms + this for an answer: always longer than the worker's own clock
+    wake_max_seconds: 120 # Render's free tier needs about a minute to wake; poll /healthz this long before giving up
+    wake_poll_seconds: 3
+    max_attempts: 4 # per request, including the first
+    base_delay_seconds: 2.0 # exponential backoff: 2, 4, 8 ...
+    max_delay_seconds: 30.0
+    max_retry_after_seconds: 60 # a worker asking for longer than this counts as down
