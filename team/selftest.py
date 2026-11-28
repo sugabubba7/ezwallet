@@ -63,6 +63,9 @@ def main(kind: str) -> int:
     check("same request_id, different body -> 409", post(e2).status_code == 409)
 
     e3, out = envelope(kind, time_budget_ms=60000 if kind == "verifier" else 15000), {}
+    if kind == "verifier":  # several claims, so the first copy is still busy when the second arrives, however fast the model is
+        e3["payload"]["claims"] = [{"claim_id": f"c{i}", "text": f"Example Domain statement number {i} about documentation use.", "source_url": "https://example.com/"}
+                                   for i in range(1, 7)]
     th = threading.Thread(target=lambda: out.setdefault("first", post(e3)))
     th.start()
     time.sleep(0.4)

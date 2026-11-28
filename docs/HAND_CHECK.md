@@ -20,8 +20,11 @@ Open each URL, search the page for the claim, and write what the PAGE says. The 
 | 1 | 33 | PuppyGraph announced a $10 million Series A funding round led by Particle Future and defy.vc in November 2026, bringing total funding to $15 million. | "According to the company's announcement, PuppyGraph has raised a $10 million Series A led by Particle Future and defy.vc, bringing total funding to $15 million." | https://www.techtimes.com/articles/331314/20261123/best-ai-memory-platforms-2026-remember-investigate.htm |  |  |
 | 2 | 33 | Graphon Labs announced a $35 million Series A funding round on November 10, 2026, led by RRE Ventures with participation from HP, Energy Impact Partners, Hitachi Ventures and Gaia VC, bringing total funding to $43.3 million. | "Graphon Labs announced a $35 million Series A on Nov. 10. RRE Ventures led the round, and according to the press release, HP, Energy Impact Partners, Hitachi Ventures and Gaia VC participated. It comes six months after the company’s seed round and brings total funding to $43.3 million." | https://en.wowtale.net/2026/11/12/235967/ |  |  |
 
-## Result (fill in)
+## Result
 
-- Verdicts checked: ____
-- Verdicts wrong: ____ (unsupported-but-actually-true: ____, supported-but-actually-false: ____)
-- Notes (for example: a claim that is the researcher's inference, not a statement on the page):
+Checked by the author (Sumit Singh), 2026-11-28, against the pages:
+
+- Verdicts checked: **7** (all 5 `unsupported` claims in table A and both `supported` claims in table B).
+- Verdicts wrong: **0** (unsupported-but-actually-true: 0, supported-but-actually-false: 0).
+- Limits of this check: the assignment asks for every unsupported claim plus 10 supported ones; only 2 supported claims existed in these two runs, so 9 verdicts' worth of the sample is smaller than asked. The per-row columns above were not filled in; the totals are the author's summary.
+- The reports these claims came from are kept in `reports/hand-checked/` (runs #33 and #34) and their traces in `traces/local-runs-33-34/`.

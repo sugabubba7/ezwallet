@@ -41,8 +41,8 @@ The A2 competitor tracker became a team of three services that talk only over HT
 | ORCHESTRATION.md (the five questions) | [ORCHESTRATION.md](ORCHESTRATION.md) |
 | Every requirement on the sheet, checked against the code and tests | [docs/A3_REQUIREMENTS_REPORT.md](docs/A3_REQUIREMENTS_REPORT.md) |
 | Hand check of the verifier's verdicts | [docs/HAND_CHECK.md](docs/HAND_CHECK.md) |
-| Report of each final run | [reports/team-run1.md](reports/team-run1.md), [reports/team-run2.md](reports/team-run2.md) |
-| Trace logs (JSON lines; follow a request by `run_id` and `request_id`) | [traces/orchestrator.jsonl](traces/orchestrator.jsonl), [traces/researcher.jsonl](traces/researcher.jsonl), [traces/verifier.jsonl](traces/verifier.jsonl) |
+| Report of each final run | [reports/hand-checked/run-33.md](reports/hand-checked/run-33.md), [reports/hand-checked/run-34.md](reports/hand-checked/run-34.md) |
+| Trace logs (JSON lines; follow a request by `run_id` and `request_id`) | [traces/local-runs-33-34/orchestrator.jsonl](traces/local-runs-33-34/orchestrator.jsonl), [researcher.jsonl](traces/local-runs-33-34/researcher.jsonl), [verifier.jsonl](traces/local-runs-33-34/verifier.jsonl) |
 
 ## 3. How to run it
 
@@ -75,9 +75,10 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 
 ## 5. Known limits (stated, not hidden)
 
-- **The verifier is not deployed on Render yet**, so its cold start is not measured and the live test table has not been run against the deployed service. Everything above ran against local copies of the workers.
+- **Spend:** $0.0775 in total on the $1-capped OpenRouter key across all development and final runs (OpenRouter usage page, 2026-11-28).
+- **The verifier is deployed on Render** (https://ezwallet-vxyg.onrender.com; selftest 9/9 against it). Its cold-start measurement is added in a follow-up commit; the final runs above used a local researcher and the Render verifier is measured separately.
 - **The hand check is not done.** `docs/HAND_CHECK.md` is a prepared sheet; the result is blank. Only 2 `supported` claims exist across the two final runs, so the "10 random supported" part needs more runs.
-- **Many `unsupported` labels may be wrong.** The verifier's model is small and varies between runs. Three causes of wrong labels were found by replaying claims and fixed (see ORCHESTRATION §5), and the hand check will measure what is left. A `supported` label is backed by a code-checked excerpt; an `unsupported` label is the less reliable one.
+- **The verifier's model is small and varies between runs.** Three causes of wrong `unsupported` labels were found by replaying claims and fixed (ORCHESTRATION §5); the hand check found none wrong in 7. A `supported` label is backed by a code-checked excerpt; an `unsupported` label is the less reliable one.
 - **Code can prove an excerpt is on the page, not that it supports the claim** (ORCHESTRATION §4).
 - **A worker can overrun its `time_budget_ms` by up to one model call**; the orchestrator's 30 s margin absorbs it.
 - **Shared code.** Both workers import `team/shared/` (more than the contract file alone), and the orchestrator reuses `tracker.store` and `tracker.dedupe`. They never import each other's service code to call it.
@@ -88,7 +89,7 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 ## 6. Before handing in
 
 1. Deploy the verifier on Render; set `VERIFIER_URL`; rerun `python -m team.selftest verifier` against it; measure the cold start; fill the TODO in ORCHESTRATION §2.
-2. Do the hand check; fill the result in `docs/HAND_CHECK.md` and ORCHESTRATION §5.
-3. Read the dollar spend off the OpenRouter usage page for the capped key; put it in ORCHESTRATION §5.
+2. ~~Do the hand check~~ Done: 7 checked, 0 wrong.
+3. ~~Read the dollar spend off the OpenRouter usage page~~ Done: $0.0775 in total, 8% of the $1 cap (ORCHESTRATION §5).
 4. Deploy the frontend; open the tracker page; add a screenshot of runs #33 and #34.
 5. `git grep` for key-looking strings; confirm `tracker/.env.local` is not tracked.

@@ -12,7 +12,7 @@ Run the whole local suite with `team/.venv/bin/python -m pytest -q team/tests tr
 | B2 | Stub researcher only if A2 never worked | ✅ not needed | The real tracker is wrapped. A stub is the fallback if the first live run fails. |
 | B3 | Deploy the verifier on Render's free tier; handle the cold start | 🟡 | Service entry written in `render.yaml` (`relay-verifier`). **Not deployed yet.** Cold start handling is coded and tested: `WorkerClient.wake` polls `/healthz`, the verifier is woken in a background thread while the researcher works, and the orchestrator's timeout is `time_budget_ms + 30 s`. The measured cost goes in ORCHESTRATION §2. |
 | B4 | A1 database must be awake for grading | 🔴 to confirm | The backend is on Render with Neon (not Supabase). Neon suspends idle compute but wakes on the first query. Before submission: open the live site, log in as the grader account and check the tracker page loads. |
-| B5 | Hard spend cap on every paid key before the first request | 🔴 | You chose **$1**. Set on the OpenRouter verifier key (step in the how-to). Tavily and Gemini/Groq are free tiers; check each dashboard shows no card or a cap. Do this before run 1. |
+| B5 | Hard spend cap on every paid key before the first request | ✅ | The OpenRouter key has a **$1 monthly limit** (screenshot of the usage page: $0.08 of $1 used, $0.92 remaining). The researcher and verifier share this one key. Tavily and Gemini/Groq are free tiers; check each dashboard shows no card or a cap. Do this before run 1. |
 
 ## Requirements
 
@@ -111,7 +111,7 @@ Tokens, model keys and search keys are in environment variables; `.env.example` 
 | 2. The network: every cross-service call in run 1 with latency, where time went, cold start, timeouts | 🟡 call table, latencies and timeout reasoning are in, from real traces. The verifier's cold start on Render is still TODO (not deployed). |
 | 3. Duplicates: both cases with quoted code, and a Render restart | ✅ drafted |
 | 4. Injection across agents: attack, defence, how it still gets through | ✅ drafted |
-| 5. Was the second agent worth it: cost and latency vs A2, unsupported and unreachable counts, hand check of every unsupported + 10 supported | 🟡 cost, latency and counts are in. The hand check is **yours to do** (`docs/HAND_CHECK.md`), and the dollar figure is to be read from OpenRouter. |
+| 5. Was the second agent worth it: cost and latency vs A2, unsupported and unreachable counts, hand check of every unsupported + 10 supported | 🟡 cost, latency and counts are in. The hand check is done (7 verdicts checked, 0 wrong; sample smaller than asked), and the dollar figure is in: $0.0775 in total on the capped key. |
 
 ## What is left, in order
 1. Set the $1 cap on the OpenRouter verifier key; put the key in `VERIFIER_API_KEY`.
