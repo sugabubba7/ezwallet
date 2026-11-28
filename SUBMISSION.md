@@ -77,6 +77,17 @@ python -m team.selftest researcher
 
 Earlier development runs also showed: a `COMPLETE` run, a run where the researcher returned nothing (the report said "no new results" and showed last run's top K as stale), and "still in top K" and "dropped" sections filled from the previous run's saved state.
 
+### Screenshots of the tracker screen (Vercel preview)
+
+| Run | Status | Screenshot |
+|---|---|---|
+| #33 (hand-checked) | PARTIAL, "search budget exhausted" | ![run 33](docs/screenshots/run-33.png) |
+| #34 (hand-checked) | PARTIAL, "step budget exhausted (max_steps=17)" | ![run 34](docs/screenshots/run-34.png) |
+| #35 (Render verifier) | PARTIAL, "step budget exhausted (max_steps=17)" | ![run 35](docs/screenshots/run-35.png) |
+| Latest report, 12:54 (Render verifier) | COMPLETE, 3 supported / 1 unsupported | ![complete run](docs/screenshots/latest-report-complete.png) |
+
+Each shows the claim label, the evidence quote (supported claims) and the failed worker named in the partial banner. In #33 and in the COMPLETE run, one development's title (PuppyGraph, Supermemory) does not match the claim sentence under it (Mem0). The verifier checks a claim against its page, not against the title; see ORCHESTRATION §4.
+
 ## 5. Known limits (stated, not hidden)
 
 - **Most final runs are PARTIAL.** The researcher stops on its own search/step budget and the report names it (ORCHESTRATION, "Why most final runs are PARTIAL"). One Render run was COMPLETE. This is the sheet's partial-result behaviour, left as is.
