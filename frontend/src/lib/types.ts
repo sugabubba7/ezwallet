@@ -53,6 +53,10 @@ export type TrackerDevelopment = {
   summary: string;
   sources: TrackerSource[];
 };
+// Assignment 3: the orchestrator stores what the verifier said about each claim, and which workers failed, in run.stats.team.
+export type ClaimLabel = "supported" | "unsupported" | "unreachable" | "unverified";
+export type TrackerClaim = { claim_id: string; text: string; source_url: string; label: ClaimLabel; evidence: string | null };
+export type TrackerTeam = { failedWorkers: string[]; claims: Record<string, TrackerClaim[]>; stale: boolean };
 export type TrackerRunSummary = {
   id: number;
   started_at: string;

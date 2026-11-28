@@ -40,3 +40,5 @@ reports/latest.md
 ezwallet-private/
 .vercel
 .env*
+!.env.example
+!tracker/.env.example
