@@ -80,7 +80,7 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 ## 5. Known limits (stated, not hidden)
 
 - **Spend:** $0.0775 in total on the $1-capped OpenRouter key across all development and final runs (OpenRouter usage page, 2026-11-28).
-- **The verifier is deployed on Render** (https://ezwallet-vxyg.onrender.com; selftest 9/9 against it). Its cold-start measurement is added in a follow-up commit; the final runs above used a local researcher and the Render verifier is measured separately.
+- **The verifier is deployed on Render** (https://ezwallet-vxyg.onrender.com; selftest 9/9 against it). After 21 idle minutes it still answered `/healthz` in 198 ms, so no cold start was observed (ORCHESTRATION §2); run #35 used the local researcher and this Render verifier.
 - **The hand check is not done.** `docs/HAND_CHECK.md` is a prepared sheet; the result is blank. Only 2 `supported` claims exist across the two final runs, so the "10 random supported" part needs more runs.
 - **The verifier's model is small and varies between runs.** Three causes of wrong `unsupported` labels were found by replaying claims and fixed (ORCHESTRATION §5); the hand check found none wrong in 7. A `supported` label is backed by a code-checked excerpt; an `unsupported` label is the less reliable one.
 - **Code can prove an excerpt is on the page, not that it supports the claim** (ORCHESTRATION §4).
@@ -92,7 +92,7 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 
 ## 6. Before handing in
 
-1. Deploy the verifier on Render; set `VERIFIER_URL`; rerun `python -m team.selftest verifier` against it; measure the cold start; fill the TODO in ORCHESTRATION §2.
+1. ~~Deploy the verifier on Render~~ Done; selftest 9/9; cold start not observed (it stayed awake), stated in ORCHESTRATION §2.
 2. ~~Do the hand check~~ Done: 7 checked, 0 wrong.
 3. ~~Read the dollar spend off the OpenRouter usage page~~ Done: $0.0775 in total, 8% of the $1 cap (ORCHESTRATION §5).
 4. ~~Deploy the frontend~~ Done (preview URL above); add the screenshots of runs #33 and #34.

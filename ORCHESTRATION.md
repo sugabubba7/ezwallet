@@ -20,7 +20,7 @@ Every request is one envelope: `request_id`, `run_id`, `time_budget_ms`, `budget
 
 ## 2. The network
 
-Run 1 is the first of the two final runs (backend run #33, `run_id 5802e001...`, `traces/orchestrator.jsonl` joined with `traces/researcher.jsonl` and `traces/verifier.jsonl` on `run_id` and `request_id`). Latency is measured on the caller's side. Both workers ran on this laptop, so network time is close to zero; the verifier on Render is **TODO(measure)** after deploy.
+Run 1 is the first of the two final runs (backend run #33, `run_id 5802e001...`, `traces/orchestrator.jsonl` joined with `traces/researcher.jsonl` and `traces/verifier.jsonl` on `run_id` and `request_id`). Latency is measured on the caller's side. Both workers ran on this laptop, so network time is close to zero; the verifier on Render was measured in run #35 (below).
 
 | # | Caller → callee | Call | Status | Attempt | Latency |
 |---|---|---|---|---|---|
@@ -33,7 +33,7 @@ The orchestrator also called the A1 backend six times (health 194 ms, login 1,90
 
 **Where the time went.** 86% of the run is the researcher. Inside its 96.7 s: 16 model calls took 70.1 s (about 4.4 s each), 9 Tavily searches 23.0 s, and 7 page fetches 3.5 s. The verifier added 8.5 s (5 model calls 6.9 s, 4 page fetches 1.4 s), so checking the claims added 9% on top of the researcher's time (7.5% of the whole run). Run 2 shows the same shape: researcher 81.7 s, verifier 6.0 s.
 
-**The verifier's cold start.** Locally it is 12 ms because the process was already running. On Render's free tier it should be about a minute (the sheet says so); that number is **TODO(measure)**. What is measured is the *backend's* cold start on Render, from an earlier development run: its `GET /api/v1/health` took 50.8 s before it answered (from the first development run; that trace is kept on the author's machine in `traces/dev-2026-11-28/`, not committed). The wake-up code that handles this is the same code that will handle the verifier.
+**The verifier's cold start.** Locally it is 12 ms because the process was already running. On Render I waited 21 minutes without sending the deployed verifier anything, then ran the orchestrator (backend run #35, `reports/team-run1.md`). `GET /healthz` answered in **198 ms** on the first attempt (second run: 188 ms). So **I did not observe a cold start**: after 21 idle minutes the service was still awake, although the sheet says the free tier sleeps after about 15. I do not know why (Render may count its own health checks as activity); I did not measure a sleeping service, so I give no cold-start figure for the verifier rather than invent one. The same `/healthz` poll with backoff is what handles a sleeping worker, and it is exercised by the tests with a worker that answers 503 first. What was measured on a genuinely sleeping Render service is the *backend*: its `GET /api/v1/health` took 50.8 s before it answered (first development run; trace kept on the author's machine in `traces/dev-2026-11-28/`, not committed). Across the network the verifier took 8.0 s for 5 claims in run #35 (one model call and one fetch each).
 
 How the timeouts are chosen (this part is design, not measurement):
 
