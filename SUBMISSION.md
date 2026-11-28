@@ -4,6 +4,10 @@ CSCI-GA.2630 · Foundations of Networks and Mobile Systems · Sumit Singh
 
 **Repository:** https://github.com/sugabubba7/ezwallet, branch `a3-agentic-orchestration`
 
+**Tracker screen (Vercel preview of this branch):** https://ezwallet-heqc5wgt0-sumits-projects-61989183.vercel.app/tracker (may sit behind Vercel login; screenshots of runs #33 and #34 are in the submission)
+
+**Verifier (Render):** https://ezwallet-vxyg.onrender.com/healthz
+
 ## 1. What was built
 
 The A2 competitor tracker became a team of three services that talk only over HTTP:
@@ -83,7 +87,7 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 - **A worker can overrun its `time_budget_ms` by up to one model call**; the orchestrator's 30 s margin absorbs it.
 - **Shared code.** Both workers import `team/shared/` (more than the contract file alone), and the orchestrator reuses `tracker.store` and `tracker.dedupe`. They never import each other's service code to call it.
 - **The researcher keeps no memory** (the orchestrator owns state), so it may re-fetch pages it saw before.
-- **The tracker screen** has been type-checked but not yet looked at in a browser or deployed to Vercel.
+- **The tracker screen** is deployed as a Vercel preview and shows the claim labels, evidence quotes and failed-worker text for runs #33 and #34.
 - **The deployed backend** (Render + Neon) is used for run history; it must be awake when this is graded.
 
 ## 6. Before handing in
@@ -91,5 +95,5 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 1. Deploy the verifier on Render; set `VERIFIER_URL`; rerun `python -m team.selftest verifier` against it; measure the cold start; fill the TODO in ORCHESTRATION §2.
 2. ~~Do the hand check~~ Done: 7 checked, 0 wrong.
 3. ~~Read the dollar spend off the OpenRouter usage page~~ Done: $0.0775 in total, 8% of the $1 cap (ORCHESTRATION §5).
-4. Deploy the frontend; open the tracker page; add a screenshot of runs #33 and #34.
+4. ~~Deploy the frontend~~ Done (preview URL above); add the screenshots of runs #33 and #34.
 5. `git grep` for key-looking strings; confirm `tracker/.env.local` is not tracked.
