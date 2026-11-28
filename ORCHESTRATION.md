@@ -2,7 +2,7 @@
 
 Three services, one network. The **researcher** (the A2 tracker behind `POST /research`), the **verifier** (`POST /verify`, deployed on Render's free tier) and the **orchestrator** (a plain-code CLI that owns all state in the A1 database). They talk only over HTTP, using the contract in [team/shared/contract.py](team/shared/contract.py), the one file they share. The orchestrator is plain code: there is no model deciding routing, so nothing in this file needs a "what the model decides" section.
 
-> **Status of this draft.** Sections 1, 3 and 4 are about the code and are complete. Sections 2 and 5 need numbers from live runs (traces, cold-start time, cost, a hand check). Those cells are marked **TODO(measure)** and must be filled from the real run-1 trace before this is handed in. No figure below is invented.
+> **Status.** Sections 1 to 4 are about the code. Sections 2 and 5 use numbers from the two final runs (traces in `traces/`, reports in `reports/team-run1.md` and `reports/team-run2.md`). Two things are still **TODO**, and are marked: the verifier's cold start on Render (it has only run on this laptop so far) and the hand-check result (`docs/HAND_CHECK.md`, which has to be done by a person). No figure here is estimated.
 
 ## 1. The contract
 
@@ -20,15 +20,26 @@ Every request is one envelope: `request_id`, `run_id`, `time_budget_ms`, `budget
 
 ## 2. The network
 
-Where the time goes, from the run-1 trace (`traces/orchestrator.jsonl`, `traces/researcher.jsonl`, `traces/verifier.jsonl`, joined on `run_id` and `request_id`):
+Run 1 is the first of the two final runs (backend run #33, `run_id 5802e001...`, `traces/orchestrator.jsonl` joined with `traces/researcher.jsonl` and `traces/verifier.jsonl` on `run_id` and `request_id`). Latency is measured on the caller's side. Both workers ran on this laptop, so network time is close to zero; the verifier on Render is **TODO(measure)** after deploy.
 
-**TODO(measure): table of every cross-service call in run 1: caller, callee, endpoint, attempt, status, latency_ms. Then: where the time went, and the verifier's measured cold start.**
+| # | Caller → callee | Call | Status | Attempt | Latency |
+|---|---|---|---|---|---|
+| 1 | orchestrator → researcher | `GET /healthz` | 200 | 1 | 12 ms |
+| 2 | orchestrator → verifier | `GET /healthz` (in a background thread, at the same moment) | 200 | 1 | 12 ms |
+| 3 | orchestrator → researcher | `POST /research` | 200 (partial) | 1 | **96,740 ms** (115,534 tokens) |
+| 4 | orchestrator → verifier | `POST /verify` | 200 | 1 | **8,464 ms** (9,235 tokens) |
+
+The orchestrator also called the A1 backend six times (health 194 ms, login 1,903, load state 2,386, start run 420, save run 2,430, attach report 618): about 8 s in all. The whole run took 113 s from the first backend call to the report being attached.
+
+**Where the time went.** 86% of the run is the researcher. Inside its 96.7 s: 16 model calls took 70.1 s (about 4.4 s each), 9 Tavily searches 23.0 s, and 7 page fetches 3.5 s. The verifier added 8.5 s (5 model calls 6.9 s, 4 page fetches 1.4 s), so checking the claims added 9% on top of the researcher's time (7.5% of the whole run). Run 2 shows the same shape: researcher 81.7 s, verifier 6.0 s.
+
+**The verifier's cold start.** Locally it is 12 ms because the process was already running. On Render's free tier it should be about a minute (the sheet says so); that number is **TODO(measure)**. What is measured is the *backend's* cold start on Render, from an earlier development run: its `GET /api/v1/health` took 50.8 s before it answered (from the first development run; that trace is kept on the author's machine in `traces/dev-2026-11-28/`, not committed). The wake-up code that handles this is the same code that will handle the verifier.
 
 How the timeouts are chosen (this part is design, not measurement):
 
 - **A worker's clock starts when it receives the request**, so a cold start must not be charged to it. Before the first request the orchestrator polls `GET /healthz` until the worker answers (`WorkerClient.wake`, up to `wake_max_seconds`, polling every `wake_poll_seconds`); the time that takes is logged as the cold start.
 - **The verifier is woken while the researcher works.** `Orchestrator.run` starts the verifier's wake-up in a background thread before it calls the researcher, so Render's roughly one-minute cold start overlaps the researcher's minutes of searching instead of being added to the run.
-- **The orchestrator's timeout for a request is always `time_budget_ms + margin_ms`** (30 s margin, `config.yaml` `team.network`), so it outlasts the worker's own clock. `test_orchestrator_timeout_is_longer_than_the_workers_time_budget` asserts it.
+- **The orchestrator's timeout for a request is always `time_budget_ms + margin_ms`** (30 s margin, `config.yaml` `team.network`), so it outlasts the worker's own clock. The budgets are 420 s for the researcher and 120 s for the verifier: the measured 96.7 s and 8.5 s leave 4x and 14x headroom for a slow model or a retry. The cold start is deliberately *not* covered by these numbers; the wake-up poll absorbs it before the request is sent. `test_orchestrator_timeout_is_longer_than_the_workers_time_budget` asserts it.
 - Retries use exponential backoff (2, 4, 8 s, capped at 30 s) for at most 4 attempts, and honour `Retry-After` (a worker asking for more than 60 s counts as down).
 
 ## 3. Duplicates
@@ -71,17 +82,34 @@ with self._lock:
 
 ## Verdict matching: normalisation beyond the required four steps
 
-The evidence check applies the four required steps in the required order (decode HTML entities, Unicode NFKC, collapse whitespace runs to one space, lowercase). Two things are added, and stated here as the assignment asks:
+The evidence check applies the four required steps in the required order (decode HTML entities, Unicode NFKC, collapse whitespace runs to one space, lowercase). Three things are added, and stated here as the assignment asks:
 
 1. After the four steps the ends of both strings are stripped of spaces (`.strip()`), so a leading or trailing space in the model's excerpt cannot fail a match.
-2. The "fetched text" is the page's visible text, not its raw bytes: the verifier removes scripts, styles, navigation, forms and markup (`html_to_text` in [team/verifier/fetch.py](team/verifier/fetch.py)), and the parser decodes entities while doing so. The excerpt is matched against that text.
+2. Dash and quote look-alikes are mapped to one character each before comparing: the hyphen and dash variants U+2010 to U+2015 and U+2212 become `-`, curly single quotes become `'`, curly double quotes become `"`. Found in run 1: a model copied "note-taking" with a non-breaking hyphen (U+2011), which NFKC turns into U+2010, not `-`, so a correct excerpt failed the match. Only punctuation look-alikes are merged; a changed word still fails (tested).
+3. The "fetched text" is the page's visible text, not its raw bytes: the verifier removes scripts, styles, navigation, forms and markup (`html_to_text` in [team/verifier/fetch.py](team/verifier/fetch.py)), and the parser decodes entities while doing so. The excerpt is matched against that text.
 
 ## 5. Was the second agent worth it?
 
-**TODO(measure), all from real runs:**
+**Cost and latency** (final runs 1 and 2; both ended `PARTIAL` because the researcher used up its search budget, which the report says):
 
-- Cost and latency per run: A2 tracker alone vs the team (orchestrator trace totals: tokens, steps, fetches, wall seconds).
-- How many claims the verifier marked `unsupported`, and how many `unreachable`.
-- Hand check: every `unsupported` claim plus 10 randomly chosen `supported` ones, read against the cited page. How many verdicts were wrong?
+| | Researcher alone | Verifier added | Verifier's share |
+|---|---|---|---|
+| Run 1: wall time | 96.7 s | +8.5 s | 9% of researcher time |
+| Run 1: tokens | 115,534 | +9,235 | 7.4% of the run's 124,769 |
+| Run 2: wall time | 81.7 s | +6.0 s | 7% |
+| Run 2: tokens | 132,986 | +3,945 | 2.9% of 136,931 |
 
-What the code can already say without a run: the verifier adds one model call per claim and at most one fetch per distinct URL, so its cost grows with the number of claims (here at most 3 per development), and it is the only thing in the system that can say a claim's source never mentioned it. Whether that is worth it is the measurement above.
+For comparison, the A2 tracker's graded run (`AGENT.md`, 2026-10-05) used 40,155 tokens in 100 s. That comparison is **not like for like**: it used a different model and finished in 6 steps, while the researcher here used 16 model calls with a different model. The fair number is what the verifier adds on top of the researcher: roughly 3 to 7% more tokens and 7 to 9% more time. The dollar cost is **TODO(measure)**: read it off the OpenRouter usage page for the key that has the $1 cap.
+
+**What the verifier said.** Final runs 1 and 2 together: 7 claims, **2 supported, 5 unsupported, 0 unreachable** (run 1: 2 supported, 3 unsupported; run 2: 0 supported, 2 unsupported). There were few claims because the researcher stopped on its search budget each time; the sheet's "10 randomly chosen supported claims" cannot be met from two runs (only 2 exist), so more runs are needed first.
+
+**Hand check: TODO (a person has to do this).** [docs/HAND_CHECK.md](docs/HAND_CHECK.md) lists every unsupported claim with its URL, and the supported ones, with columns for what the page really says. Fill in: verdicts checked, verdicts wrong.
+
+**What replaying claims by hand during development already showed**, which is why the verifier's code looks the way it does. Three causes of wrong `unsupported` verdicts were found and fixed, each with a test:
+1. The model joined two passages with "..." in its excerpt. The code check rightly refused it (not one stretch of the page), turning a true claim ("Pro costs $249 a month ... adds graph memory") into `unsupported`. The prompt now demands one unbroken passage; the same claim then came back `supported` three times out of three.
+2. The model copied "note-taking" with a non-breaking hyphen. The words matched but the characters did not. Dash and quote look-alikes are now treated as one character (stated above).
+3. The model's hidden reasoning used up the 700-token reply limit and the answer came back empty. The limit is now 2,000 tokens with low reasoning effort.
+
+And one thing it showed that code cannot fix: the same claim can get a different verdict on a different run (a Zep pricing claim was `unsupported`, then `supported`), because the model is not deterministic even at temperature 0. The code check is what keeps a `supported` label honest; the `unsupported` label is the less reliable of the two.
+
+**Was it worth it?** It adds 7 to 9% time and 3 to 7% tokens, and it is the only part of the system that reads the cited page and says whether it states the claim. The cost is false `unsupported` labels from a small model, which the hand check measures. The answer on the numbers is **TODO** until that check is done.

@@ -2,13 +2,13 @@
 
 Every line of the assignment sheet, checked against what exists in this repo. **Status key:** ✅ done and tested · 🟡 done in code but not yet shown on the live system · 🔴 not done · ⚠️ done, but with a risk or a deviation you should know about.
 
-Run the whole local suite with `team/.venv/bin/python -m pytest -q team/tests tracker/tests` (122 passed, 1 skipped at the time of writing). "Live" means: deployed verifier, real keys, real backend. Nothing has been run live yet.
+Run the whole local suite with `team/.venv/bin/python -m pytest -q team/tests tracker/tests` (124 passed, 1 skipped at the time of writing). "Live" means: deployed verifier, real keys, real backend. The workers have run live **on this laptop** (real model, real search, real backend); the verifier is not yet deployed on Render.
 
 ## Before you start
 
 | # | Sheet says | Status | Evidence / what is left |
 |---|---|---|---|
-| B1 | Check the A2 tracker still runs from a clean clone | 🟡 | Fresh clone of GitHub `main` in `assignment/`: `pip install -r tracker/requirements.txt` works and **64 passed, 1 skipped** on Python 3.11. It fails on the macOS system Python 3.9 (the code uses `X \| None` types), so the README should say 3.11+. A real run (search + model + backend) has not been done in the clone. |
+| B1 | Check the A2 tracker still runs from a clean clone | ✅ | Fresh clone of GitHub `main` in `assignment/`: `pip install -r tracker/requirements.txt` works and **64 passed, 1 skipped** on Python 3.11. It fails on the macOS system Python 3.9 (the code uses `X \| None` types), so the README should say 3.11+. A real run (search + model + backend) has since been done from this clone: six team runs, the last two are the submitted ones. |
 | B2 | Stub researcher only if A2 never worked | ✅ not needed | The real tracker is wrapped. A stub is the fallback if the first live run fails. |
 | B3 | Deploy the verifier on Render's free tier; handle the cold start | 🟡 | Service entry written in `render.yaml` (`relay-verifier`). **Not deployed yet.** Cold start handling is coded and tested: `WorkerClient.wake` polls `/healthz`, the verifier is woken in a background thread while the researcher works, and the orchestrator's timeout is `time_budget_ms + 30 s`. The measured cost goes in ORCHESTRATION §2. |
 | B4 | A1 database must be awake for grading | 🔴 to confirm | The backend is on Render with Neon (not Supabase). Neon suspends idle compute but wakes on the first query. Before submission: open the live site, log in as the grader account and check the tracker page loads. |
@@ -96,22 +96,22 @@ Tokens, model keys and search keys are in environment variables; `.env.example` 
 ## "Test it yourself" table
 | Request | Expected | Unit test (done) | Live (`python -m team.selftest <worker>`) |
 |---|---|---|---|
-| No token / wrong token | 401 | ✅ both workers | 🔴 |
-| Body fails schema | 400 | ✅ both workers | 🔴 |
-| Same `request_id` + body twice | same response, no new calls | ✅ both workers | 🔴 |
-| Same `request_id`, different body | 409 | ✅ both workers | 🔴 |
-| Same `request_id` while running | 503 + Retry-After | ✅ verifier only | 🔴 |
-| Claim URL `http://169.254.169.254/` or `http://localhost/` | unreachable, no fetch | ✅ verifier (n/a to researcher) | 🔴 |
-| Tiny `time_budget_ms` | partial with what it had | ✅ both workers | 🔴 |
+| No token / wrong token | 401 | ✅ both workers | ✅ local, both workers |
+| Body fails schema | 400 | ✅ both workers | ✅ local, both workers |
+| Same `request_id` + body twice | same response, no new calls | ✅ both workers | ✅ local, both workers |
+| Same `request_id`, different body | 409 | ✅ both workers | ✅ local, both workers |
+| Same `request_id` while running | 503 + Retry-After | ✅ verifier only | ✅ local, both workers |
+| Claim URL `http://169.254.169.254/` or `http://localhost/` | unreachable, no fetch | ✅ verifier (n/a to researcher) | ✅ local (verifier) |
+| Tiny `time_budget_ms` | partial with what it had | ✅ both workers | ✅ local, both workers |
 
 ## ORCHESTRATION.md
 | Question | Status |
 |---|---|
 | 1. The contract: why these fields, what the verifier does not receive | ✅ drafted |
-| 2. The network: every cross-service call in run 1 with latency, where time went, cold start, timeouts | 🔴 needs run 1 traces. Design half is written. |
+| 2. The network: every cross-service call in run 1 with latency, where time went, cold start, timeouts | 🟡 call table, latencies and timeout reasoning are in, from real traces. The verifier's cold start on Render is still TODO (not deployed). |
 | 3. Duplicates: both cases with quoted code, and a Render restart | ✅ drafted |
 | 4. Injection across agents: attack, defence, how it still gets through | ✅ drafted |
-| 5. Was the second agent worth it: cost and latency vs A2, unsupported and unreachable counts, hand check of every unsupported + 10 supported | 🔴 needs runs, and a hand check by you |
+| 5. Was the second agent worth it: cost and latency vs A2, unsupported and unreachable counts, hand check of every unsupported + 10 supported | 🟡 cost, latency and counts are in. The hand check is **yours to do** (`docs/HAND_CHECK.md`), and the dollar figure is to be read from OpenRouter. |
 
 ## What is left, in order
 1. Set the $1 cap on the OpenRouter verifier key; put the key in `VERIFIER_API_KEY`.

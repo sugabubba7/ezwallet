@@ -197,6 +197,12 @@ def test_normalisation_matches_the_assignment():
     assert normalize("A\t\n B") == "a b"
 
 
+def test_dash_and_quote_lookalikes_match_but_different_words_do_not():
+    page = "The note-taking company said \"it's done\" - and left."
+    assert evidence_ok("The note\u2011taking company said \u201cit\u2019s done\u201d \u2014 and left.", page)
+    assert not evidence_ok("The note-making company said \"it's done\"", page)
+
+
 def test_parse_model_answer():
     assert parse_model_answer('noise {"verdict":"supported","evidence":"x"} noise') == ("supported", "x")
     assert parse_model_answer("no json") == ("unsupported", None)

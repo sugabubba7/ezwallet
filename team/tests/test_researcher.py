@@ -128,3 +128,13 @@ def test_claim_split_handles_a_single_sentence_summary():
 
     out = to_developments([D()])
     assert out[0]["id"] == "d2" and len(out[0]["claims"]) == 1 and out[0]["claims"][0]["claim_id"] == "d2-c1"
+
+
+def test_sentence_split_does_not_cut_at_abbreviations_or_dates():
+    from team.shared.contract import sentences
+
+    assert sentences("Graphon Labs announced a $35 million Series A on Nov. 10, led by RRE Ventures. It plans to hire fifty more engineers.") == [
+        "Graphon Labs announced a $35 million Series A on Nov. 10, led by RRE Ventures.", "It plans to hire fifty more engineers."]
+    assert sentences("Acme Inc. announced a launch on Dec. 3. Pricing starts at $9.50 per month.") == [
+        "Acme Inc. announced a launch on Dec. 3.", "Pricing starts at $9.50 per month."]
+    assert sentences("One short statement without a period") == ["One short statement without a period"]

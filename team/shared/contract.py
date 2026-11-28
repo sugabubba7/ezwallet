@@ -213,10 +213,22 @@ def host_of(url: str) -> str:
         return ""
 
 
-_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
+# A sentence ends at . ! ? followed by space and a capital letter. Not after an abbreviation ("Nov. 10", "Inc. announced",
+# "U.S. firms"), and never before a digit, so "on Nov. 10, led by" stays in one claim.
+_ABBREV = {"jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "inc", "ltd", "co", "corp", "mr", "mrs", "ms", "dr",
+           "vs", "etc", "approx", "no", "st", "u.s", "e.g", "i.e", "fig"}
+_END = re.compile(r"[.!?][\"')]*\s+(?=[A-Z])")
 
 
 def sentences(text: str, limit: int = 3) -> list[str]:
     """Plain sentence split used to turn a development summary into claims."""
-    parts = [s.strip() for s in _SENT.split(text.strip()) if len(s.strip()) >= 20]
-    return (parts or [text.strip()])[:limit]
+    text, parts, start = " ".join(text.split()), [], 0
+    for m in _END.finditer(text):
+        last = text[start:m.start() + 1].split()[-1].rstrip(".!?\"')").lower() if text[start:m.start() + 1].split() else ""
+        if m.group(0)[0] == "." and last in _ABBREV:
+            continue
+        parts.append(text[start:m.end()].strip())
+        start = m.end()
+    parts.append(text[start:].strip())
+    parts = [p for p in parts if len(p) >= 20]
+    return (parts or [text])[:limit]
