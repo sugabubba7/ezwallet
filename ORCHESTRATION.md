@@ -88,6 +88,16 @@ The evidence check applies the four required steps in the required order (decode
 2. Dash and quote look-alikes are mapped to one character each before comparing: the hyphen and dash variants U+2010 to U+2015 and U+2212 become `-`, curly single quotes become `'`, curly double quotes become `"`. Found in run 1: a model copied "note-taking" with a non-breaking hyphen (U+2011), which NFKC turns into U+2010, not `-`, so a correct excerpt failed the match. Only punctuation look-alikes are merged; a changed word still fails (tested).
 3. The "fetched text" is the page's visible text, not its raw bytes: the verifier removes scripts, styles, navigation, forms and markup (`html_to_text` in [team/verifier/fetch.py](team/verifier/fetch.py)), and the parser decodes entities while doing so. The excerpt is matched against that text.
 
+## Why most final runs are PARTIAL
+
+Two of the three final-run reports (backend runs #33, #34; the Render run #35 too) ended `PARTIAL` with "failed: researcher", and one (the second Render run) ended `COMPLETE`. This is the researcher stopping on its own budget, not a crash:
+
+- The researcher's model keeps asking for one more search or step than it is allowed ("search budget exhausted" in #33, "step budget exhausted (max_steps=17)" in #34). The A2 tracker refuses the extra request, stops and marks the run partial. The orchestrator then names the worker in the report and shows the evidence gathered so far.
+- The limits are tight on purpose: `max_searches` is 6 (raised from 4), and the researcher's step budget is its share of the team budget in `config.yaml` minus one step kept for its final report call. They were kept low to stay far inside the $1 key cap; the whole project spent $0.0775.
+- The model is not deterministic: the same limits gave PARTIAL three times and COMPLETE once.
+
+I treat this as correct behaviour under the sheet's rules (a worker that runs out of budget returns what it has with a clear error, and the orchestrator reports a partial run and names the worker), and I left the limits alone so the final runs show it. Raising `max_searches` and the researcher's step share would make COMPLETE more common, at a few cents more per run.
+
 ## 5. Was the second agent worth it?
 
 **Cost and latency** (final runs 1 and 2; both ended `PARTIAL` because the researcher used up its search budget, which the report says):

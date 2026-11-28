@@ -79,6 +79,7 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 
 ## 5. Known limits (stated, not hidden)
 
+- **Most final runs are PARTIAL.** The researcher stops on its own search/step budget and the report names it (ORCHESTRATION, "Why most final runs are PARTIAL"). One Render run was COMPLETE. This is the sheet's partial-result behaviour, left as is.
 - **Spend:** $0.0775 in total on the $1-capped OpenRouter key across all development and final runs (OpenRouter usage page, 2026-11-28).
 - **The verifier is deployed on Render** (https://ezwallet-vxyg.onrender.com; selftest 9/9 against it). After 21 idle minutes it still answered `/healthz` in 198 ms, so no cold start was observed (ORCHESTRATION §2); run #35 used the local researcher and this Render verifier.
 - **The hand check is not done.** `docs/HAND_CHECK.md` is a prepared sheet; the result is blank. Only 2 `supported` claims exist across the two final runs, so the "10 random supported" part needs more runs.
