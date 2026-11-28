@@ -90,7 +90,7 @@ The evidence check applies the four required steps in the required order (decode
 
 ## Why most final runs are PARTIAL
 
-Two of the three final-run reports (backend runs #33, #34; the Render run #35 too) ended `PARTIAL` with "failed: researcher", and one (the second Render run) ended `COMPLETE`. This is the researcher stopping on its own budget, not a crash:
+Two of the three final-run reports (backend runs #33, #34; the Render run #35 too) ended `PARTIAL` with "failed: researcher", and one (the second Render run, #36) ended `COMPLETE`. This is the researcher stopping on its own budget, not a crash:
 
 - The researcher's model keeps asking for one more search or step than it is allowed ("search budget exhausted" in #33, "step budget exhausted (max_steps=17)" in #34). The A2 tracker refuses the extra request, stops and marks the run partial. The orchestrator then names the worker in the report and shows the evidence gathered so far.
 - The limits are tight on purpose: `max_searches` is 6 (raised from 4), and the researcher's step budget is its share of the team budget in `config.yaml` minus one step kept for its final report call. They were kept low to stay far inside the $1 key cap; the whole project spent $0.0775.

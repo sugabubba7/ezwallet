@@ -4,7 +4,7 @@ CSCI-GA.2630 · Foundations of Networks and Mobile Systems · Sumit Singh
 
 **Repository:** https://github.com/sugabubba7/ezwallet, branch `a3-agentic-orchestration`
 
-**Tracker screen (Vercel preview of this branch):** https://ezwallet-heqc5wgt0-sumits-projects-61989183.vercel.app/tracker (may sit behind Vercel login; screenshots of runs #33 and #34 are in the submission)
+**Tracker screen (Vercel preview of this branch):** https://ezwallet-heqc5wgt0-sumits-projects-61989183.vercel.app/tracker (public; screenshots are below)
 
 **Verifier (Render):** https://ezwallet-vxyg.onrender.com/healthz
 
@@ -84,7 +84,7 @@ Earlier development runs also showed: a `COMPLETE` run, a run where the research
 | #33 (hand-checked) | PARTIAL, "search budget exhausted" | ![run 33](docs/screenshots/run-33.png) |
 | #34 (hand-checked) | PARTIAL, "step budget exhausted (max_steps=17)" | ![run 34](docs/screenshots/run-34.png) |
 | #35 (Render verifier) | PARTIAL, "step budget exhausted (max_steps=17)" | ![run 35](docs/screenshots/run-35.png) |
-| Latest report, 12:54 (Render verifier) | COMPLETE, 3 supported / 1 unsupported | ![complete run](docs/screenshots/latest-report-complete.png) |
+| #36 (Render verifier, 12:54) | COMPLETE, 3 supported / 1 unsupported | ![complete run](docs/screenshots/latest-report-complete.png) |
 
 Each shows the claim label, the evidence quote (supported claims) and the failed worker named in the partial banner. In #33 and in the COMPLETE run, one development's title (PuppyGraph, Supermemory) does not match the claim sentence under it (Mem0). The verifier checks a claim against its page, not against the title; see ORCHESTRATION §4.
 
