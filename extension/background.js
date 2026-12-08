@@ -52,6 +52,26 @@ async function list() {
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+// Tabs where Relay is active go into one blue "Relay" tab group, which colours their titles in the tab strip.
+// Chrome has no other way for an extension to tint the tab bar. Turn it off with the popup checkbox ("ezw-group").
+async function markTab(tab) {
+  try {
+    if (!tab || tab.id == null || !chrome.tabGroups) return;
+    if ((await chrome.storage.local.get("ezw-group"))["ezw-group"] === false) return;
+    if (tab.groupId != null && tab.groupId !== -1) return; // already in a group (maybe ours, maybe the user's)
+    const key = "relaygroup:" + tab.windowId;
+    const stored = (await chrome.storage.session.get(key))[key];
+    let groupId;
+    try {
+      groupId = await chrome.tabs.group(stored ? { tabIds: [tab.id], groupId: stored } : { tabIds: [tab.id] });
+    } catch {
+      groupId = await chrome.tabs.group({ tabIds: [tab.id] });
+    }
+    await chrome.storage.session.set({ [key]: groupId });
+    await chrome.tabGroups.update(groupId, { title: "Relay", color: "blue" });
+  } catch {}
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg.type === "bridge") {
     // Opt-in: hand the anonymized summary to the local Relay MCP server on this computer (127.0.0.1 only).
@@ -75,7 +95,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return false;
   }
   serial(async () => {
-    if (msg.type === "save") return void (await save(msg.conv));
+    if (msg.type === "save") {
+      await save(msg.conv);
+      return void (await markTab(sender.tab));
+    }
     if (msg.type === "load") return load(msg.host, msg.id);
     if (msg.type === "latest") return latestOther(msg.host);
     if (msg.type === "list") return list();

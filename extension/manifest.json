@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "Records your AI chats while the browser is open and carries them to the next AI tool. Stays in your browser; erased when it closes.",
   "permissions": [
-    "storage"
+    "storage",
+    "tabGroups"
   ],
   "host_permissions": [
     "http://127.0.0.1:8765/*"
@@ -21,6 +22,7 @@
         "https://www.perplexity.ai/*"
       ],
       "js": [
+        "mascot-data.js",
         "content.js"
       ],
       "css": [
@@ -46,7 +48,9 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "icons/wallet-dark-48.png"
+        "icons/wallet-dark-48.png",
+        "mascot/pd-full.png",
+        "mascot/pd-head.png"
       ],
       "matches": [
         "https://chatgpt.com/*",

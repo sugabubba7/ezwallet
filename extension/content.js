@@ -463,7 +463,7 @@
   // Shortcut mode: the dock stays out of sight until the shortcut summons it (setting "ezw-hide", on by default).
   let hideIdle = true, summoned = false;
   function applyHidden() {
-    document.getElementById("ezw-fab")?.classList.toggle("ezw-hidden", hideIdle && !summoned);
+    document.getElementById("ezw-fab")?.classList.add("ezw-hidden"); // the rabbit replaces the floating wallet
   }
   try {
     chrome.storage.local.get("ezw-hide", (r) => {
@@ -479,8 +479,71 @@
   } catch {}
   // The keyboard shortcut (see manifest "commands"): show the dock and start the transfer.
   // Pressing it again while the dock is showing hides it.
+  // ---- mascot: replaces the pop-up when Relay is kept hidden. It peeks out of the bottom-right corner,
+  // waves, carries the context over and ducks back. Press the shortcut again to send it back early. ----
+  const MASCOT_IMG = () => globalThis.EZW_MASCOT_SVG || ""; // your rabbit, traced to vector in mascot-data.js
+  let mascotTimer;
+  function mascotOut() {
+    return !!document.getElementById("ezw-mascot");
+  }
+  function duckMascot() {
+    clearTimeout(mascotTimer);
+    const m = document.getElementById("ezw-mascot");
+    if (!m) return;
+    m.classList.add("ezw-ducking");
+    setTimeout(() => m.remove(), 700);
+  }
+  function peekMascot(say) {
+    document.getElementById("ezw-mascot")?.remove();
+    const m = document.createElement("div");
+    m.id = "ezw-mascot";
+    m.innerHTML = `<div class="ezw-say"></div>${MASCOT_IMG()}`;
+    m.querySelector(".ezw-say").textContent = say;
+    m.onclick = duckMascot;
+    document.body.appendChild(m);
+    clearTimeout(mascotTimer);
+    mascotTimer = setTimeout(duckMascot, 6500);
+    return m;
+  }
+  function sayMascot(text) {
+    const s = document.querySelector("#ezw-mascot .ezw-say");
+    if (s) s.textContent = text;
+  }
+  async function summonMascot() {
+    if (mascotOut()) return duckMascot();
+    peekMascot("Hi! One sec…");
+    await checkNow();
+    if (!current) return sayMascot("Nothing to carry yet. Chat on one AI first.");
+    try {
+      await insert(await summaryBlock(current)); // a deliberate key press counts as asking for it, in either mode
+      sayMascot(`Carried over from ${current.source}!`);
+    } catch (err) {
+      report("paste", err);
+      sayMascot("Couldn't find the chat box.");
+    }
+  }
+
+  // ---- edge glow: the whole page edge glows briefly when you switch to a tab where Relay is active ----
+  function edgeGlow(ms = 2200) {
+    if (stopIfOrphaned() || document.visibilityState !== "visible") return;
+    let g = document.getElementById("ezw-edge");
+    if (!g) {
+      g = document.createElement("div");
+      g.id = "ezw-edge";
+      document.body.appendChild(g);
+    }
+    g.classList.remove("ezw-glow");
+    void g.offsetWidth; // restart the animation
+    g.style.setProperty("--ezw-edge-ms", ms + "ms");
+    g.classList.add("ezw-glow");
+  }
+  document.addEventListener("visibilitychange", () => edgeGlow());
+  setTimeout(edgeGlow, 600);
+
   async function summon() {
     if (stopIfOrphaned()) return;
+    return summonMascot(); // the rabbit is the only way Relay shows up now
+    if (hideIdle) return summonMascot();
     const f = ensureFab();
     const open = !!document.getElementById("ezw-panel");
     const visible = !f.classList.contains("ezw-hidden");
@@ -500,12 +563,13 @@
     await checkNow();
     if (!current) return showEmpty();
     try {
-      await insert(await summaryBlock(current)); // a deliberate key press counts as asking for it, in either mode
+      await insert(await summaryBlock(current));
     } catch (err) {
       report("paste", err);
     }
   }
-  chrome.runtime.onMessage.addListener((m) => {
+  // chrome.runtime is gone in a tab that stayed open while the extension was reloaded; then there is nothing to listen to.
+  chrome.runtime?.onMessage?.addListener((m) => {
     if (m && m.type === "summon") summon();
   });
   // Size the dock to its content so the grow and shrink can animate, and keep it on screen.
@@ -648,6 +712,8 @@
     observer.disconnect();
     document.getElementById("ezw-panel")?.remove();
     document.getElementById("ezw-fab")?.remove();
+    document.getElementById("ezw-mascot")?.remove();
+    document.getElementById("ezw-edge")?.remove();
     return true;
   }
 })();

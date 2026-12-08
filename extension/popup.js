@@ -21,7 +21,3 @@ const mcpBox = document.getElementById("mcp");
 chrome.storage.local.get("ezw-mcp", (r) => (mcpBox.checked = !!(r && r["ezw-mcp"])));
 mcpBox.addEventListener("change", () => chrome.storage.local.set({ "ezw-mcp": mcpBox.checked }));
 
-// Hidden until the shortcut is pressed (on by default).
-const hideBox = document.getElementById("hide");
-chrome.storage.local.get("ezw-hide", (r) => (hideBox.checked = !(r && r["ezw-hide"] === false)));
-hideBox.addEventListener("change", () => chrome.storage.local.set({ "ezw-hide": hideBox.checked }));
