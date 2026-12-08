@@ -53,6 +53,19 @@ async function list() {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.type === "bridge") {
+    // Opt-in: hand the anonymized summary to the local Relay MCP server on this computer (127.0.0.1 only).
+    chrome.storage.local.get("ezw-mcp", (r) => {
+      if (r && r["ezw-mcp"] === true && msg.handoff) {
+        fetch("http://127.0.0.1:8765/handoff", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(msg.handoff),
+        }).catch(() => {}); // server not running: fine
+      }
+    });
+    return false;
+  }
   if (msg.type === "badge") {
     // Shows on the toolbar icon for that tab: how many messages Relay can read there.
     if (sender.tab) {
@@ -76,4 +89,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.windows.onRemoved.addListener(async () => {
   const left = await chrome.windows.getAll();
   if (left.length === 0) await chrome.storage.session.clear();
+});
+
+// Keyboard shortcut: tell the page in the active tab to summon Relay and start the transfer.
+chrome.commands.onCommand.addListener(async (command) => {
+  if (command !== "summon") return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id == null) return;
+  // No answer means this page was opened before the extension loaded (or is not a supported AI site):
+  // show "Rld" on the toolbar icon as a hint to reload the page.
+  chrome.tabs.sendMessage(tab.id, { type: "summon" }).catch(() => {
+    chrome.action.setBadgeText({ tabId: tab.id, text: "Rld" });
+    chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: "#B00020" });
+  });
 });

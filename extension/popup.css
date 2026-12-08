@@ -13,3 +13,7 @@ header img{border-radius:6px}
 .opt[aria-checked="true"] .ico{background:rgba(0,0,0,.1)}
 .opt[aria-checked="true"] small{opacity:.75}
 .foot{margin:4px 0 0;opacity:.55;font-size:11px}
+.mcp{display:flex;align-items:flex-start;gap:10px;margin:2px 0 8px;padding:10px 12px;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);border-radius:14px}
+.mcp .txt{display:flex;flex-direction:column;gap:2px}
+.mcp small{opacity:.7;font-size:11px}
+.mcp input{margin-top:3px;accent-color:#fff}

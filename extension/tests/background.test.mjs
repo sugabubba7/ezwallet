@@ -19,6 +19,7 @@ function boot() {
       },
     },
     runtime: { onMessage: { addListener: (f) => (listeners.msg = f) } },
+    commands: { onCommand: { addListener: () => {} } },
     windows: { onRemoved: { addListener: (f) => (listeners.removed = f) }, getAll: async () => windows },
   };
   vm.runInNewContext(readFileSync(new URL("../background.js", import.meta.url), "utf8"), { chrome, JSON, Object });

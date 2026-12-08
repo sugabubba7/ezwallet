@@ -6,6 +6,9 @@
   "permissions": [
     "storage"
   ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ],
   "content_scripts": [
     {
       "matches": [
@@ -56,6 +59,12 @@
       ]
     }
   ],
+  "commands": {
+    "summon": {
+      "suggested_key": { "default": "Alt+Shift+R", "mac": "Alt+Shift+R" },
+      "description": "Summon Relay and carry your context over"
+    }
+  },
   "background": {
     "service_worker": "background.js"
   }

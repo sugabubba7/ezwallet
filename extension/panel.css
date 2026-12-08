@@ -53,3 +53,4 @@
     transform 2.6s ease,opacity 2.6s ease,background .6s,border-color .6s,box-shadow .6s}
 #ezw-fab.ezw-aside:not(.ezw-open):hover,#ezw-fab.ezw-aside:not(.ezw-open):focus-within{transform:none;opacity:1;transition-duration:.25s}
 @media (prefers-reduced-motion:reduce){#ezw-fab,#ezw-fab.ezw-aside:not(.ezw-open),#ezw-fab .ezw-body,#ezw-fab.ezw-open #ezw-panel>*{transition:none;animation:none}}
+#ezw-fab.ezw-hidden{display:none}

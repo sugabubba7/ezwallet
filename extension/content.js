@@ -217,9 +217,12 @@
     // Long chats can drop old messages from the page; keep the longer record.
     const prev = await send({ type: "load", host: location.hostname, id });
     const messages = prev && prev.messages.length > msgs.length ? prev.messages : msgs;
+    const conv = { id, host: location.hostname, source: site.name, url: location.href, title: document.title, messages, updatedAt: Date.now() };
+    send({ type: "save", conv });
+    // The background worker forwards this to the local MCP server only if the user turned that on.
     send({
-      type: "save",
-      conv: { id, host: location.hostname, source: site.name, url: location.href, title: document.title, messages, updatedAt: Date.now() },
+      type: "bridge",
+      handoff: { source: site.name, title: conv.title, message_count: messages.length, summary: anonymize(heuristicSummary(conv), site.name) },
     });
   }
   let timer, poll;
@@ -454,8 +457,57 @@
       }
     };
     document.body.appendChild(f);
+    applyHidden();
     return f;
   }
+  // Shortcut mode: the dock stays out of sight until the shortcut summons it (setting "ezw-hide", on by default).
+  let hideIdle = true, summoned = false;
+  function applyHidden() {
+    document.getElementById("ezw-fab")?.classList.toggle("ezw-hidden", hideIdle && !summoned);
+  }
+  try {
+    chrome.storage.local.get("ezw-hide", (r) => {
+      hideIdle = !(r && r["ezw-hide"] === false);
+      applyHidden();
+    });
+    chrome.storage.onChanged.addListener((ch) => {
+      if (ch["ezw-hide"]) {
+        hideIdle = ch["ezw-hide"].newValue !== false;
+        applyHidden();
+      }
+    });
+  } catch {}
+  // The keyboard shortcut (see manifest "commands"): show the dock and start the transfer.
+  // Pressing it again while the dock is showing hides it.
+  async function summon() {
+    if (stopIfOrphaned()) return;
+    const f = ensureFab();
+    const open = !!document.getElementById("ezw-panel");
+    const visible = !f.classList.contains("ezw-hidden");
+    if (visible && (open || (hideIdle && summoned))) {
+      // Second press: the box dips back into the icon, then the icon slips out of sight.
+      summoned = false;
+      dismissed = current ? String(current.savedAt) : null;
+      closePanel();
+      setTimeout(() => {
+        if (!summoned) applyHidden();
+      }, 700);
+      return;
+    }
+    summoned = true;
+    dismissed = null;
+    applyHidden();
+    await checkNow();
+    if (!current) return showEmpty();
+    try {
+      await insert(await summaryBlock(current)); // a deliberate key press counts as asking for it, in either mode
+    } catch (err) {
+      report("paste", err);
+    }
+  }
+  chrome.runtime.onMessage.addListener((m) => {
+    if (m && m.type === "summon") summon();
+  });
   // Size the dock to its content so the grow and shrink can animate, and keep it on screen.
   function layoutDock() {
     const f = ensureFab();
@@ -502,6 +554,7 @@
 
   // ---- UI ----
   function showEmpty() {
+    document.getElementById("ezw-panel")?.remove();
     document.getElementById("ezw-closing")?.remove();
     const el = document.createElement("div");
     el.id = "ezw-panel";
